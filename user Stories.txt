@@ -1,0 +1,15 @@
+-- Alyah
+PPT Presentation
+As a ALYAH User, I want plugin/app/wizard to Generate the PPT file based on user Prompt with optional Template and/or Content file.
+The UI is expected to be a step by step Wizard with options to select template file, content file and input box to write the detailed prompt.
+- Theme screen, Select themes can System themes, shred themes, and User uploaded his own templates, themes are nothing but templetes
+- On outline screen, User can select coverage of content can be Essential or Detailed or Comprehensive and
+  Slides selection can be auto selection LLM or User defined and
+  Text per slide can be standard or Fewer words selection and Slide style can be standard or Simple slides, Default all options will be selected and Generate Outline and preview on same screen
+- In Outline preview user view and update each slide content, Add or reorder slides, and can change each slide layout.
+- Once Preview done User can create Presentation
+- Once Presentation is generated user can Live Preview it, He can still Update Outline, can update each slide with Inserting the content, Color change, add shapes, add Charts, re-arrange slides, 
+- in slide preview, in each layout user can change content and update content with help of LLM with option Edit with AI
+- Once Preview done, User can download Presentation in .pptx, .ppsx, PDF and .png formats and each slide can have speakers notes as well
+
+Infographics

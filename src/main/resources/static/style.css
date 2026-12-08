@@ -1,0 +1,104 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f1f5f9; color: #1e293b; }
+
+/* Header & Tabs */
+header { background: #0f172a; color: #fff; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; }
+header h1 { font-size: 18px; font-weight: 700; }
+header p { font-size: 12px; color: #94a3b8; }
+#globalProjectPath { width: 320px; padding: 6px 10px; border-radius: 6px; border: 1px solid #334155; background: #1e293b; color: #f8fafc; font-size: 12px; }
+
+nav { background: #fff; border-bottom: 1px solid #e2e8f0; padding: 0 24px; display: flex; gap: 20px; }
+nav button { background: none; border: none; padding: 12px 4px; font-size: 13px; color: #64748b; cursor: pointer; border-bottom: 2px solid transparent; }
+nav button.tab-active { color: #4f46e5; font-weight: 600; border-bottom-color: #4f46e5; }
+
+/* Main Layout */
+main { max-width: 1280px; margin: 24px auto; padding: 0 24px; }
+.hidden { display: none !important; }
+.grid-studio { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
+.grid-explorer { display: grid; grid-template-columns: 280px 1fr; gap: 20px; }
+
+/* Cards & Forms */
+.card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+.card h2 { font-size: 15px; margin-bottom: 14px; color: #0f172a; }
+label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 5px; color: #475569; }
+input[type="text"], input[type="password"], textarea {
+    width: 100%; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; margin-bottom: 12px; font-family: inherit;
+}
+.auth-box { background: #f8fafc; border: 1px solid #e2e8f0; padding: 12px; border-radius: 8px; margin-bottom: 12px; }
+.auth-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* Buttons */
+.btn-primary { width: 100%; background: #4f46e5; color: #fff; border: none; padding: 10px; border-radius: 6px; font-weight: 600; cursor: pointer; }
+.btn-primary:hover { background: #4338ca; }
+.btn-emerald { background: #059669; color: #fff; border: none; padding: 8px 16px; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 12px; }
+.btn-amber { width: 100%; background: #d97706; color: #fff; border: none; padding: 8px; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 12px; }
+
+/* Stepper & Terminal Console */
+#pipelineStepper { list-style: none; margin-bottom: 16px; }
+#pipelineStepper li { padding: 6px 0; font-size: 13px; display: flex; align-items: center; gap: 8px; color: #64748b; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: #cbd5e1; display: inline-block; }
+.terminal { background: #0f172a; color: #34d399; font-family: Consolas, monospace; font-size: 12px; padding: 12px; border-radius: 8px; height: 240px; overflow-y: auto; white-space: pre-wrap; }
+
+/* Chat & Modal */
+.chat-box { display: flex; flex-direction: column; height: 70vh; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; }
+#chatMessages { flex: 1; padding: 16px; overflow-y: auto; background: #f8fafc; display: flex; flex-direction: column; gap: 10px; }
+.chat-input-bar { padding: 12px; border-top: 1px solid #e2e8f0; display: flex; gap: 8px; }
+.chat-input-bar input { margin-bottom: 0; }
+.modal-overlay { position: fixed; inset: 0; background: rgba(15,23,42,0.7); display: flex; align-items: center; justify-content: center; z-index: 50; }
+.modal-card { background: #fff; width: 90%; max-width: 1000px; border-radius: 10px; padding: 20px; }
+.diff-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 0; }
+
+/* Editable code in the review dialog */
+.code-editor { width: 100%; height: 380px; resize: vertical; border: 1px solid #1e293b; outline: none; white-space: pre; tab-size: 4; line-height: 1.45; }
+.code-editor:focus { border-color: #34d399; }
+#reportHistory tr { border-top: 1px solid #e2e8f0; }
+#reportHistory td { padding: 6px 4px; }
+
+/* Test Runner selection */
+.tag-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag-chip { border: 1px solid #c7d2fe; background: #eef2ff; color: #3730a3; border-radius: 16px; padding: 4px 10px; font-size: 12px; cursor: pointer; user-select: none; }
+.tag-chip.selected { background: #4f46e5; color: #fff; border-color: #4f46e5; }
+.tag-chip .count { opacity: .7; margin-left: 4px; }
+.test-list { max-height: 260px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 6px; padding: 6px; font-size: 12px; }
+.test-list .cls { font-weight: 700; color: #334155; margin: 8px 0 4px; font-family: Consolas, monospace; }
+.test-list label { display: flex; gap: 8px; align-items: flex-start; font-weight: 400; margin: 0; padding: 3px 4px; border-radius: 4px; cursor: pointer; }
+.test-list label:hover { background: #f1f5f9; }
+.test-list input { width: auto; margin: 2px 0 0; }
+.test-list .tags { color: #6366f1; font-size: 11px; }
+.test-list .desc { color: #64748b; }
+.test-list .disabled { opacity: .5; }
+
+/* Busy / disabled states */
+button:disabled { opacity: .55; cursor: not-allowed; }
+.btn-primary:disabled:hover { background: #4f46e5; }
+.spinner { display: inline-block; width: 12px; height: 12px; border: 2px solid rgba(255,255,255,.45); border-top-color: #fff;
+           border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -2px; margin-right: 8px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+#chatInput:disabled { background: #f1f5f9; color: #94a3b8; }
+
+/* Agent Execution Stages: pending (grey) -> running (amber, pulsing) -> done (green) / failed (red) */
+#pipelineStepper li { padding: 7px 10px; border-radius: 6px; transition: background .3s, color .3s; }
+#pipelineStepper li .stage-time { margin-left: auto; font-size: 11px; font-family: Consolas, monospace; }
+#pipelineStepper li.pending .dot { background: #cbd5e1; }
+#pipelineStepper li.running { background: #fffbeb; color: #92400e; font-weight: 600; }
+#pipelineStepper li.running .dot { background: #f59e0b; animation: pulse 1.2s ease-out infinite; }
+#pipelineStepper li.done { color: #047857; }
+#pipelineStepper li.done .dot { background: #10b981; }
+#pipelineStepper li.failed { background: #fef2f2; color: #b91c1c; font-weight: 600; }
+#pipelineStepper li.failed .dot { background: #ef4444; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(245,158,11,.7); } 70% { box-shadow: 0 0 0 8px rgba(245,158,11,0); } 100% { box-shadow: 0 0 0 0 rgba(245,158,11,0); } }
+#stageStatus { font-size: 12px; font-weight: 600; margin: -8px 0 14px; color: #475569; min-height: 16px; }
+.working-bubble { color: #475569; }
+.working-bubble .lines { font-family: Consolas, monospace; font-size: 11px; color: #64748b; margin-top: 4px; white-space: pre-wrap; }
+
+/* Chat bubbles (no external CSS framework needed) */
+.bubble { max-width: 75%; padding: 10px 14px; border-radius: 10px; box-shadow: 0 1px 2px rgba(15,23,42,.06); font-size: 13px; }
+.bubble-agent { background: #fff; border: 1px solid #e2e8f0; align-self: flex-start; }
+.bubble-user { background: #4f46e5; color: #fff; align-self: flex-end; }
+.bubble-error { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; align-self: flex-start; }
+.bubble-sender { font-size: 11px; font-weight: 700; margin-bottom: 4px; color: #4f46e5; }
+.bubble-user .bubble-sender { color: #c7d2fe; }
+.bubble-error .bubble-sender { color: #b91c1c; }
+.bubble-text { font-family: inherit; white-space: pre-wrap; word-break: break-word; margin: 0; }
+.spinner.dark { border-color: rgba(79,70,229,.25); border-top-color: #4f46e5; }
+#sendChatBtn { white-space: nowrap; min-width: 120px; }

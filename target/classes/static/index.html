@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LangChain4j QA Agentic Studio</title>
+    <link rel="stylesheet" href="style.css?v=202612071026">
+</head>
+<body>
+
+    <header>
+        <div>
+            <h1>LangChain4j QA Agentic Studio</h1>
+            <p>Selenium • Playwright DOM • RAG Memory • Self-Healing</p>
+        </div>
+        <div style="display:flex; align-items:center; gap:12px;">
+            <span id="activeLlmBadge" onclick="switchTab('settings')" title="Active LLM used by all agents - click to change"
+                  style="background:#e0e7ff; color:#3730a3; padding:5px 12px; border-radius:20px; font-size:12px; font-weight:600; cursor:pointer;">
+                LLM: loading...
+            </span>
+            <span id="approvalBadge" onclick="openApprovalModal()" class="hidden"
+                  style="background:#fef3c7; color:#92400e; padding:5px 12px; border-radius:20px; font-size:12px; font-weight:600; cursor:pointer;">
+                Pending Approval
+            </span>
+            <input id="globalProjectPath" type="text" value="" placeholder="No project selected - open the Projects tab"
+                   title="Active test project (Enter to switch)" onchange="openProjectPath(this.value)">
+        </div>
+    </header>
+
+    <nav>
+		<button id="btn-tab-projects" onclick="switchTab('projects')">0. Projects</button>
+		<button id="btn-tab-settings" onclick="switchTab('settings')">1. LLM Settings</button>
+        <button id="btn-tab-studio" onclick="switchTab('studio')" class="tab-active">2. Generator Studio</button>
+        <button id="btn-tab-chat" onclick="switchTab('chat')">3. Agent Chat Copilot</button>
+        <button id="btn-tab-explorer" onclick="switchTab('explorer')">4. Code & XML Explorer</button>
+        <button id="btn-tab-reports" onclick="switchTab('reports')">5. Test Runner & Extent Report</button>
+    </nav>
+
+    <main>
+		<section id="tab-projects" class="hidden">
+		    <div class="card" style="max-width:760px; margin:0 auto 16px;">
+		        <h2>Create a new test project</h2>
+		        <p style="font-size:12px; color:#64748b; margin-bottom:10px;">
+		            Creates a ready Maven project (Selenium, TestNG, ExtentReports, LocatorReader, BaseTest) that the agents generate into.
+		        </p>
+		        <label for="newProjectName">Project name *</label>
+		        <input id="newProjectName" type="text" placeholder="e.g. Swag Labs">
+		        <label for="newProjectParent">Create inside folder *</label>
+		        <input id="newProjectParent" type="text" placeholder="e.g. C:\QA-Projects">
+		        <label for="newProjectUrl">Application URL (optional)</label>
+		        <input id="newProjectUrl" type="text" placeholder="https://your-app.com">
+		        <button onclick="createProject()" class="btn-primary">Create project</button>
+		        <p id="createProjectStatus" style="margin-top:10px; font-size:12px; font-weight:600;"></p>
+		    </div>
+
+		    <div class="card" style="max-width:760px; margin:0 auto 16px;">
+		        <h2>Open an existing project</h2>
+		        <label for="openProjectInput">Project folder (must contain pom.xml)</label>
+		        <input id="openProjectInput" type="text" placeholder="e.g. C:\QA-Projects\Swag-Labs">
+		        <button onclick="openProjectPath(document.getElementById('openProjectInput').value)" class="btn-primary">Open project</button>
+		        <p id="openProjectStatus" style="margin-top:10px; font-size:12px; font-weight:600;"></p>
+		    </div>
+
+		    <div class="card" style="max-width:760px; margin:0 auto;">
+		        <h2>Recent projects</h2>
+		        <ul id="recentProjects" style="list-style:none; font-family:Consolas, monospace; font-size:12px;"></ul>
+		        <p id="environmentInfo" style="margin-top:12px; font-size:11px; color:#64748b;"></p>
+		    </div>
+		</section>
+
+		<section id="tab-settings" class="hidden">
+		    <div class="card" style="max-width:650px; margin:0 auto;">
+		        <h2>LLM Provider & Model Configuration</h2>
+
+		        <label for="llmProvider">Select Provider *</label>
+		        <select id="llmProvider" onchange="onProviderChange()"
+		                style="width:100%; padding:9px; border:1px solid #cbd5e1; border-radius:6px; margin-bottom:12px;">
+		            <option value="GEMINI">Google Gemini (Cloud)</option>
+		            <option value="CLAUDE_CODE">Claude Code (Locally Hosted CLI / Proxy)</option>
+		            <option value="OLLAMA">Ollama (Locally Hosted)</option>
+		            <option value="OPENAI">OpenAI (Cloud)</option>
+		        </select>
+
+		        <label for="llmModelName">Model Name *</label>
+		        <div style="display:flex; gap:8px; align-items:flex-start;">
+		            <input id="llmModelName" type="text" value="gemini-3.5-flash-lite" list="llmModelOptions" autocomplete="off"
+		                   style="flex:1;"
+		                   placeholder="Pick from the live list or type a model name">
+		            <button type="button" id="loadModelsBtn" onclick="loadAvailableModels()"
+		                    style="white-space:nowrap; background:#e0e7ff; color:#3730a3; border:none; padding:9px 12px; border-radius:6px; font-size:12px; font-weight:600; cursor:pointer;">
+		                Load available models
+		            </button>
+		        </div>
+		        <datalist id="llmModelOptions"></datalist>
+		        <p id="llmModelsStatus" style="margin:-6px 0 12px; font-size:11px; color:#64748b;"></p>
+
+		        <label id="llmBaseUrlLabel" for="llmBaseUrl">Local Base URL / CLI Mode</label>
+		        <input id="llmBaseUrl" type="text" value="" onchange="loadAvailableModels()"
+		               placeholder="http://localhost:11434 (Ollama) or leave blank for local Claude CLI">
+
+		        <label for="llmApiKey">API Key (Required for Cloud Gemini / OpenAI only)</label>
+		        <input id="llmApiKey" type="password" placeholder="Paste API key (leave blank to keep the saved key / env var)"
+		               onchange="loadAvailableModels()">
+
+		        <label for="llmTemperature">Temperature (0.0 - 1.0)</label>
+		        <input id="llmTemperature" type="text" value="0.2">
+
+		        <label for="llmRagEnabled" style="display:flex; align-items:center; gap:8px; cursor:pointer; margin-top:4px;">
+		            <input id="llmRagEnabled" type="checkbox" checked onchange="updateRagHint()" style="width:auto; margin:0;">
+		            Use RAG (give agents relevant existing code, locators and test cases as context)
+		        </label>
+		        <p id="llmRagHint" style="margin:4px 0 8px; font-size:11px; color:#64748b;"></p>
+
+		        <label for="llmEmbeddingSource">RAG embeddings</label>
+		        <select id="llmEmbeddingSource" onchange="updateRagHint()"
+		                style="width:100%; padding:9px; border:1px solid #cbd5e1; border-radius:6px; margin-bottom:12px;">
+		            <option value="LOCAL">Built-in (local, all-MiniLM-L6-v2) - works with every provider, no API calls</option>
+		            <option value="PROVIDER">Same as LLM provider (Gemini / OpenAI / Ollama embeddings)</option>
+		            <option value="OLLAMA">Ollama (nomic-embed-text on localhost)</option>
+		        </select>
+
+		        <div id="claudeReadAccessRow" class="hidden">
+		            <label for="llmClaudeReadAccess" style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+		                <input id="llmClaudeReadAccess" type="checkbox" checked style="width:auto; margin:0;">
+		                Let Claude read project files itself (read-only: Read / Glob / Grep)
+		            </label>
+		            <p style="margin:4px 0 14px; font-size:11px; color:#64748b;">
+		                Claude looks up existing locators, Page Objects and tests inside the same call. More accurate context,
+		                a little slower per call. Claude still cannot write: every change goes through the review dialog.
+		            </p>
+		        </div>
+
+		        <p style="font-size:11px; color:#64748b; margin-bottom:8px;">The model saved here is used by every agent: pipeline, self-healer, compile fixer and chat copilot. RAG embeddings use the same provider (disabled for Claude Code).</p>
+		        <button onclick="saveLlmSettings()" class="btn-primary">Save & Activate Model</button>
+		        <p id="llmSaveStatus" style="margin-top:10px; font-size:12px; color:#059669; font-weight:600;"></p>
+		    </div>
+		</section>
+		
+        <section id="tab-studio" class="grid-studio">
+            <div class="card">
+                <h2>Sequential Agentic Pipeline Configuration</h2>
+                <label for="appUrl">Login / Entry Application URL *</label>
+                <input id="appUrl" type="text" placeholder="https://your-saucedemo.com">
+
+                <div class="auth-box">
+                    <label>Authenticated DOM Inspection (Optional)</label>
+                    <div class="auth-row">
+                        <input id="authUsername" type="text" placeholder="Username / Email">
+                        <input id="authPassword" type="password" placeholder="Password">
+                    </div>
+                    <input id="targetUrls" type="text" style="margin-bottom:0;" placeholder="Protected URLs (comma-separated)">
+                </div>
+
+                <label for="userStory">User Story & Acceptance Criteria *</label>
+                <textarea id="userStory" rows="5" placeholder="Enter user story..."></textarea>
+
+                <label for="reviewNewFiles" style="display:flex; align-items:center; gap:8px; cursor:pointer; margin-bottom:10px;">
+                    <input id="reviewNewFiles" type="checkbox" onchange="saveReviewSetting()" style="width:auto; margin:0;">
+                    Review &amp; edit new files before they are saved (Page Objects, TestNG classes, repository.xml...)
+                </label>
+
+                <button id="runPipelineBtn" onclick="runPipeline()" class="btn-primary">
+                    Generate Manual Tests, Locators, Page Objects & TestNG Suite
+                </button>
+            </div>
+
+            <div class="card">
+                <h2>Agent Execution Stages</h2>
+                <ul id="pipelineStepper">
+                    <li id="step-1"><span class="dot"></span> 1. Manual Test Case Writer</li>
+                    <li id="step-2"><span class="dot"></span> 2. Playwright Locator Finder (XML)</li>
+                    <li id="step-3"><span class="dot"></span> 3. Selenium Page Object Generator</li>
+                    <li id="step-4"><span class="dot"></span> 4. TestNG Case Generator</li>
+                    <li id="step-5"><span class="dot"></span> 5. Self-Healing Compile Loop</li>
+                    <li id="step-6"><span class="dot"></span> 6. Extent Report & RAG Indexing</li>
+                </ul>
+                <p id="stageStatus"></p>
+                <label>Live Execution Log</label>
+                <pre id="pipelineOutput" class="terminal">Ready. Enter your User Story and click Generate.</pre>
+            </div>
+        </section>
+		
+		<section id="tab-chat" class="hidden">
+		    <div class="chat-box">
+		        <div style="padding:12px 16px; border-bottom:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center;">
+		            <strong style="font-size:14px;">Interactive QA Agent Chat (RAG + Tools)</strong>
+		            <button onclick="clearChat()" style="background:none; border:none; color:#dc2626; font-size:12px; cursor:pointer;">Reset Session</button>
+		        </div>
+
+		        <div id="chatMessages">
+		            <div class="card" style="max-width:75%;">
+		                <strong style="color:#4f46e5; font-size:12px; display:block; margin-bottom:4px;">QA Copilot</strong>
+		                <span style="font-size:13px;">Hello! Ask me to edit <code>repository.xml</code>, add methods to Page Objects, write new TestNG tests, or run <code>mvn test-compile</code>.</span>
+		            </div>
+		        </div>
+
+		        <div class="chat-input-bar">
+		            <input id="chatInput" type="text" onkeydown="if(event.key==='Enter') sendChat()"
+		                   placeholder="Ask Copilot to edit repository.xml, add a test, or compile...">
+		            <button id="sendChatBtn" onclick="sendChat()" class="btn-primary" style="width:auto; padding:0 20px;">Send</button>
+		        </div>
+		    </div>
+		</section>
+
+		<section id="tab-explorer" class="hidden grid-explorer">
+		    <div class="card">
+		        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+		            <h2 style="margin-bottom:0;">Project Artifacts</h2>
+		            <button onclick="loadFileList()" style="background:none; border:none; color:#4f46e5; font-size:12px; cursor:pointer;">Refresh</button>
+		        </div>
+		        <ul id="fileList" style="list-style:none; font-family:Consolas, monospace; font-size:12px; max-height:260px; overflow-y:auto; margin-bottom:16px;"></ul>
+
+		        <div style="border-top:1px solid #e2e8f0; padding-top:14px;">
+		            <label>Self-Heal XML Locators</label>
+		            <input id="healPageName" type="text" placeholder="XML Page Tag (e.g., LoginPage)">
+		            <input id="healPageUrl" type="text" placeholder="Live Page URL">
+		            <button id="healBtn" onclick="triggerHeal()" class="btn-amber">Heal Page Locators Now</button>
+		        </div>
+		    </div>
+
+		    <div class="card" style="padding:0; overflow:hidden; display:flex; flex-direction:column;">
+		        <div id="selectedFileName" style="padding:12px 16px; border-bottom:1px solid #e2e8f0; font-family:Consolas, monospace; font-size:12px; font-weight:600;">
+		            Select a file on the left to preview
+		        </div>
+		        <pre id="fileContentViewer" class="terminal" style="height:520px; border-radius:0;"></pre>
+		    </div>
+		</section>
+		
+		        <section id="tab-reports" class="hidden">
+		            <div class="card" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+		                <div>
+		                    <h2 style="margin-bottom:2px;">TestNG Execution & Extent Spark Report</h2>
+		                    <span style="font-size:12px; color:#64748b;">Pick tags or tests below, or run everything. Every run's report is saved under <code>reports/&lt;date&gt;/</code></span>
+		                </div>
+		                <div style="display:flex; gap:10px;">
+		                    <button id="runSelectedBtn" onclick="runTestNgSuite(true)" class="btn-emerald" disabled>Run selected (0)</button>
+		                    <button id="runTestsBtn" onclick="runTestNgSuite(false)" class="btn-emerald" style="background:#0f766e;">Run all tests</button>
+		                    <button onclick="reloadReportIframe()" style="background:#e2e8f0; border:none; padding:8px 14px; border-radius:6px; font-size:12px; font-weight:600; cursor:pointer;">
+		                        Reload Report
+		                    </button>
+		                </div>
+		            </div>
+
+		            <div class="card" style="margin-bottom:16px;">
+		                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+		                    <h2 style="margin-bottom:0;">Select tests</h2>
+		                    <div style="display:flex; gap:8px; align-items:center;">
+		                        <button id="autoTagBtn" onclick="autoTagTests()" class="hidden"
+		                                style="background:#fef3c7; color:#92400e; border:none; padding:6px 12px; border-radius:6px; font-size:12px; font-weight:600; cursor:pointer;"></button>
+		                        <button onclick="clearSelection()" style="background:#e2e8f0; border:none; padding:6px 12px; border-radius:6px; font-size:12px; font-weight:600; cursor:pointer;">Clear</button>
+		                        <button onclick="loadTestCatalog()" style="background:#e2e8f0; border:none; padding:6px 12px; border-radius:6px; font-size:12px; font-weight:600; cursor:pointer;">Refresh</button>
+		                    </div>
+		                </div>
+		                <label style="margin-bottom:6px;">Tags (runs every test that has ANY selected tag)</label>
+		                <div id="tagChips" class="tag-chips"></div>
+		                <details style="margin-top:10px;">
+		                    <summary style="cursor:pointer; font-size:12px; font-weight:600; color:#4f46e5;">Pick individual tests</summary>
+		                    <input id="testFilter" type="text" placeholder="Filter by name, description or tag..." oninput="renderTestList()" style="margin-top:8px;">
+		                    <div id="testList" class="test-list"></div>
+		                </details>
+		                <p id="selectionSummary" style="margin-top:10px; font-size:12px; color:#334155; font-weight:600;"></p>
+		            </div>
+
+		            <pre id="testConsoleBox" class="terminal hidden" style="height:160px; margin-bottom:16px;"></pre>
+
+		            <div class="card" style="margin-bottom:16px;">
+		                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+		                    <h2 style="margin-bottom:0;">Report history</h2>
+		                    <div style="display:flex; gap:8px; align-items:center;">
+		                        <select id="reportDateFilter" onchange="renderReportHistory()" style="padding:6px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;"></select>
+		                        <button onclick="openReportsFolder()" style="background:#e2e8f0; border:none; padding:8px 12px; border-radius:6px; font-size:12px; font-weight:600; cursor:pointer;">Open reports folder</button>
+		                        <button onclick="downloadReport('')" class="btn-primary" style="width:auto; padding:8px 14px;">Download latest report</button>
+		                    </div>
+		                </div>
+		                <p id="lastRunSummary" style="font-size:12px; font-weight:600; margin-bottom:8px;"></p>
+		                <table style="width:100%; font-size:12px; border-collapse:collapse;">
+		                    <thead><tr style="text-align:left; color:#64748b;">
+		                        <th style="padding:4px;">Date</th><th>Time</th><th>What ran</th><th>Result</th><th>Passed</th><th>Failed</th><th>Skipped</th><th></th>
+		                    </tr></thead>
+		                    <tbody id="reportHistory"></tbody>
+		                </table>
+		            </div>
+
+		            <div class="card" style="padding:0; overflow:hidden; height:65vh;">
+		                <iframe id="extentReportFrame" src="/api/report" style="width:100%; height:100%; border:none;"></iframe>
+		            </div>
+		        </section>
+
+		    </main>
+
+		    <div id="approvalModal" class="modal-overlay hidden">
+		        <div class="modal-card">
+		            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:10px;">
+		                <h3 style="font-size:15px; color:#92400e;"><span id="approvalTitle">Review change</span>: <span id="approvalFilePath" style="font-family:Consolas, monospace;"></span></h3>
+		                <span id="approvalChangeId" style="font-family:Consolas, monospace; font-size:12px; background:#fef3c7; padding:2px 8px; border-radius:4px;"></span>
+		            </div>
+
+		            <div class="diff-grid">
+		                <div>
+		                    <label style="color:#b91c1c;">Current File Content</label>
+		                    <pre id="existingCodeBox" class="terminal" style="height:380px; color:#e2e8f0;"></pre>
+		                </div>
+		                <div>
+		                    <label style="color:#047857; display:flex; justify-content:space-between;">
+		                        <span>Proposed Content <span style="font-weight:400; color:#64748b;">(editable - change it before saving)</span></span>
+		                        <span id="approvalEditedBadge" class="hidden" style="color:#b45309;">edited by you</span>
+		                    </label>
+		                    <textarea id="proposedCodeBox" class="terminal code-editor" spellcheck="false" wrap="off"
+		                              oninput="onApprovalEdit()" onkeydown="editorKeys(event)"></textarea>
+		                </div>
+		            </div>
+
+		            <p id="approvalError" style="color:#b91c1c; font-size:12px; font-weight:600; min-height:16px;"></p>
+		            <div style="display:flex; justify-content:flex-end; gap:10px; border-top:1px solid #e2e8f0; padding-top:12px;">
+		                <button id="approvalResetBtn" onclick="resetApprovalEdit()" disabled
+		                        style="padding:8px 16px; border:1px solid #cbd5e1; background:#fff; color:#334155; border-radius:6px; font-weight:600; cursor:pointer; margin-right:auto;">
+		                    Reset to proposal
+		                </button>
+		                <button onclick="submitApproval(false)" style="padding:8px 16px; border:1px solid #fca5a5; background:#fff; color:#b91c1c; border-radius:6px; font-weight:600; cursor:pointer;">
+		                    Reject (Keep Existing)
+		                </button>
+		                <button id="approvalSaveBtn" onclick="submitApproval(true)" class="btn-emerald" style="padding:8px 18px; font-size:13px;">
+		                    Approve &amp; Save
+		                </button>
+		            </div>
+		        </div>
+		    </div>
+
+		    <script src="app.js?v=202612071026"></script>
+		</body>
+		</html>
